@@ -206,6 +206,8 @@ public class MarkdownExport {
 
         DecimalFormat df2 = new DecimalFormat("#0.00");
         DecimalFormat df3 = new DecimalFormat("#0.000");
+        DecimalFormat df4 = new DecimalFormat("#0.0000");
+
 
         try (FileWriter writer = new FileWriter(fileName, false)) { // 'false' overwrites file
         
@@ -245,9 +247,10 @@ public class MarkdownExport {
                 writer.write(lines[5]);
 
                 for (MeteredCost mc : s.getMeteredCosts()) {
+                    BigDecimal payPerUnit = mc.getPayPerUnitBeforeChange() != null ? mc.getPayPerUnitBeforeChange() : mc.getPayPerUnit();
                     String line6 = lines[6]
                     .replace("{meteredCostName}", mc.getDescription())
-                    .replace("{pricePerUnit}", df2.format(mc.getPayPerUnit()))
+                    .replace("{pricePerUnit}", df4.format(payPerUnit))
                     .replace("{actualUsage}", df3.format(mc.getActualUsage()))
                     .replace("{actualCost}", df2.format(mc.getActualCost()));
                     writer.write(line6);

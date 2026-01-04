@@ -10,6 +10,7 @@ public class App {
 
     public static void main( String[] args )
     {
+        System.out.println( "HelperApp v1.1" );
         boolean silentDefaults = List.of(args).stream().filter(x -> x.equals("-silent") || x.equals("-S")).findFirst().isPresent();
         if (silentDefaults) {
             System.out.println("Uzywam trybu silent - będę pobierał tylko konieczne dane - pozostałe pozostaną domyślne.");

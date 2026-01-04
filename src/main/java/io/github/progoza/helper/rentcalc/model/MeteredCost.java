@@ -12,6 +12,7 @@ public class MeteredCost {
     private String description;
     private String unitName;
     private BigDecimal payPerUnit;
+    private BigDecimal payPerUnitBeforeChange;
     private BigDecimal anticipatedUsage;
     private boolean removed;
     private boolean changed;

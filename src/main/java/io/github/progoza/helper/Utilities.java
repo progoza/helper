@@ -16,7 +16,7 @@ public class Utilities {
             return def;
         }
         System.out.print( String.format(prompt, def != null ? " (domyśln.: " + def + ")" : ""));
-        String strVal = s.nextLine();
+        String strVal = s.nextLine().replace(",", ".");
         if (strVal.isBlank()) {
             return def;
         }
