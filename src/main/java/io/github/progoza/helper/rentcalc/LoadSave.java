@@ -34,7 +34,8 @@ public class LoadSave {
             dir = dir.substring(0, dir.length() - 1);
         }
 
-        String fileName = dir + "/" + filePrefix + "-" + s.getCreationDate().getYear() + "-" + s.getCreationDate().getMonthValue() + ".json";    
+        String monthName2D = String.format("%02d", s.getCreationDate().getMonthValue());
+        String fileName = dir + "/" + filePrefix + "-" + s.getCreationDate().getYear() + "-" + monthName2D + ".json";    
         
         try {
             File file=new File(fileName);
