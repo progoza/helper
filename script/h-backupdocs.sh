@@ -1,36 +1,22 @@
 #/bin/bash
-HOME_DIR=/Volumes/home
-COMMONS_DIR=/Volumes/wspolne-dane
 
-BACKUP_DIR=Documents
+WORK_DIR_BASE=$HOME/workdir
+WORK_DIR=$WORK_DIR_BASE/4backup
 
-for MOUNT_DIR in $HOME_DIR $COMMONS_DIR; do
-    IS_DIR_MOUNTED=`mount | grep $MOUNT_DIR | wc -l`
-    if [ $IS_DIR_MOUNTED -eq "0" ]; then
-        echo Please mount $MOUNT_DIR samba storage first
-        echo mount $MOUNT_DIR
-        exit -1
-    fi
-done 
-
-WORK_DIR=$COMMONS_DIR/workdir/4backup
+BACKUP_DIR_BASE=$HOME/SynologyDrive
+BACKUP_DIR_REL=Documents
 
 rm -rf $WORK_DIR
 mkdir -p $WORK_DIR
 
 echo "Step 1: Compressing and encrypting documents"
 
-tar zcf -  -C $HOME_DIR $BACKUP_DIR | gpg --encrypt -r pawel.rogoza@gmail.com | split --bytes=100MB - $WORK_DIR/doc-backup.tar.gz.gpg.
+tar zcf -  -C $BACKUP_DIR_BASE $BACKUP_DIR_REL | gpg --encrypt -r pawel.rogoza@gmail.com | gsplit --bytes=100MB - $WORK_DIR/doc-backup.tar.gz.gpg.
 
 ONEDRIVE_DIR=$HOME/OneDrive/Backup
 NEXT_BACKUP_DIR=`cat $ONEDRIVE_DIR/next.txt`
 
-echo Calculating md5 sum of the backup
-
-MD5SUM=`cat $WORK_DIR/doc-backup.tar.gz.gpg.* | md5sum`
-echo $MD5SUM
-
-echo "Step 2: Copying to OneDrive directory"
+echo "Step 2: Moving to OneDrive directory"
 
 NEXT_IS_RED=0
 DEST_DIR=$ONEDRIVE_DIR/red
@@ -45,17 +31,12 @@ echo "Saving backup to ${DEST_DIR}.."
 mkdir -p $DEST_DIR
 rm -f $DEST_DIR/*
 
-cp $WORK_DIR/* $DEST_DIR
+mv $WORK_DIR/* $DEST_DIR
 
 echo Calculating md5 sum of the copied backup
-MD5SUM2=`cat $DEST_DIR/doc-backup.tar.gz.gpg.* | md5sum`
-
-if [[ "$MD5SUM" == "$MD5SUM2" ]] ; then
-   echo "OK: MD5 sum match"
-   echo "Backup made successfully on `date`" > $DEST_DIR/backup-info.txt
-else
-   echo "ERROR: MD5 sum does not match"
-fi
+MD5SUM=`cat $DEST_DIR/doc-backup.tar.gz.gpg.* | md5sum`
+echo "Backup made successfully on `date`" > $DEST_DIR/backup-info.txt
+echo "MD5 sum: $MD5SUM" >> $DEST_DIR/backup-info.txt
 
 if [ "$NEXT_IS_RED" -eq "1" ] ; then
   echo "red" > $ONEDRIVE_DIR/next.txt
