@@ -30,6 +30,10 @@ public class Calculator {
         return newStatement;
     }
 
+    public void setNewStatement(Statement newStatement) {
+        this.newStatement = newStatement;
+    }
+
     private static String[] MIESIACE = new String[]
         { "styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", 
           "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień" };
