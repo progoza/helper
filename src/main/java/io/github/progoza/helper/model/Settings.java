@@ -10,7 +10,4 @@ public class Settings {
         return "/tmp";
     }
 
-    public String getCarMaintenanceDir() {
-        return "/Volumes/home/Documents/samochody/db";
-    }
 }

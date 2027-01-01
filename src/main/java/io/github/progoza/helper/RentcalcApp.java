@@ -17,10 +17,25 @@ import io.github.progoza.helper.rentcalc.model.Meter;
 import io.github.progoza.helper.rentcalc.model.MeteredCost;
 import io.github.progoza.helper.rentcalc.model.Statement;
 
-public class RentcalcApp extends AbstractApp{
+public class RentcalcApp {
+
+    private final Utilities utils;
+    private final Settings settings;
 
     public RentcalcApp(boolean silentDefaults, Settings settings) {
-        super(silentDefaults, settings);
+        this.utils = new Utilities(silentDefaults);
+        this.settings = settings;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Rentcalc App, v1.2");
+        boolean silentDefaults = List.of(args).stream()
+                .anyMatch(x -> x.equals("-silent") || x.equals("-S"));
+        if (silentDefaults) {
+            System.out.println("Uzywam trybu silent - będę pobierał tylko konieczne dane - pozostałe pozostaną domyślne.");
+        }
+
+        new RentcalcApp(silentDefaults, new Settings()).run();
     }
 
     private FixedCost readNewFixedCost(Scanner s, long fixedCostId) {
@@ -137,7 +152,6 @@ public class RentcalcApp extends AbstractApp{
         return dateOfcreation;
     }
 
-    @Override
     public void run() {
         Scanner s = new Scanner(System.in);
 
