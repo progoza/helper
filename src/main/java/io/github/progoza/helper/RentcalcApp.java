@@ -27,6 +27,17 @@ public class RentcalcApp {
         this.settings = settings;
     }
 
+    public static void main(String[] args) {
+        System.out.println("Rentcalc App, v1.2");
+        boolean silentDefaults = List.of(args).stream()
+                .anyMatch(x -> x.equals("-silent") || x.equals("-S"));
+        if (silentDefaults) {
+            System.out.println("Uzywam trybu silent - będę pobierał tylko konieczne dane - pozostałe pozostaną domyślne.");
+        }
+
+        new RentcalcApp(silentDefaults, new Settings()).run();
+    }
+
     private FixedCost readNewFixedCost(Scanner s, long fixedCostId) {
         System.out.print("Podaj nazwę nowego kosztu stałego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
         String fixedCostName = s.nextLine();

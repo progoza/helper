@@ -6,9 +6,9 @@ The following points are verified from the repository unless marked as a TODO.
 
 - This is a Java command line application built with Maven (`pom.xml`), with Maven coordinates `io.github.progoza:helper:1.0-SNAPSHOT`.
 - The compiler plugin is configured for Java 21 (`source` and `target` 21).
-- The main implemented workflow is `rentcalc`, a tenant rent and utility statement calculator. `io.github.progoza.helper.App` dispatches the first command argument to the application. The `rentcalc` CLI is implemented in `RentcalcApp`.
-- Source is organized under `src/main/java/io/github/progoza/helper`: the `App` entry point, rentcalc CLI and input helper, plus the `rentcalc` calculation, persistence, Markdown export and model classes. Rentcalc is the only application workflow in this project.
-- The architecture is a small, direct CLI application: `App` dispatches the `rentcalc` command, `RentcalcApp` handles console interaction and orchestration, `Calculator` performs calculations, `LoadSave` reads/writes JSON files, and `MarkdownExport` generates Markdown/Pandoc-oriented output. Lombok getters/setters are used on models.
+- The main and only application workflow is rentcalc, a tenant rent and utility statement calculator. `io.github.progoza.helper.RentcalcApp` is the command line entry point and can be launched without an application-name argument. It recognizes the optional `-silent` and `-S` flags.
+- Source is organized under `src/main/java/io/github/progoza/helper`: the rentcalc CLI and input helper, plus the `rentcalc` calculation, persistence, Markdown export and model classes.
+- The architecture is a small, direct CLI application: `RentcalcApp` handles command line options, console interaction and orchestration, `Calculator` performs calculations, `LoadSave` reads/writes JSON files, and `MarkdownExport` generates Markdown/Pandoc-oriented output. Lombok getters/setters are used on models.
 - Dependencies in `pom.xml` are Lombok 1.18.36 (provided), Jackson Databind 2.17.0, Jackson JSR-310 2.17.0, JUnit Jupiter Engine 5.11.4 (test), and AssertJ 3.26.3 (test). Do not add a framework or dependency without a concrete need.
 - Rent statements are persisted as JSON files using Jackson and the Java Time module. There is no database or database migration layer in the repository. Do not describe JSON persistence as a database.
 - No REST API, web framework, SQL/JDBC use, or service integration is present in the scanned repository. The shell script `script/h-rentcalc.sh` invokes the Java CLI and then Pandoc to create a PDF; this is the observed external tool integration.
@@ -44,10 +44,10 @@ mvn clean package
 mvn test
 ```
 
-The Maven project declares `io.github.progoza.helper.App` as the Java source entry point in code; no explicit `mainClass` packaging configuration was found. Run the rent calculator from compiled classes and the dependency jars copied to `target/libs` by the Maven `prepare-package` phase:
+The Maven project declares `io.github.progoza.helper.RentcalcApp` as the Java source entry point in code; no explicit `mainClass` packaging configuration was found. Run the rent calculator from compiled classes and the dependency jars copied to `target/libs` by the Maven `prepare-package` phase:
 
 ```sh
-java -cp 'target/classes:target/libs/*' io.github.progoza.helper.App rentcalc
+java -cp 'target/classes:target/libs/*' io.github.progoza.helper.RentcalcApp
 ```
 
 On Windows, use `;` instead of `:` in the classpath. The repository wrapper is `script/h-rentcalc.sh`; it expects the installed jar layout under `~/.local/bin/jar`, a mounted `/Volumes/home`, and Pandoc. `install.sh` runs `mvn clean install` and installs that wrapper on Linux; its macOS branch installs `h-backupdocs.sh` instead. Check these host assumptions before relying on the scripts.
