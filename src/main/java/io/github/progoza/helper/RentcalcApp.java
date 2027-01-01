@@ -152,7 +152,6 @@ public class RentcalcApp {
         return dateOfcreation;
     }
 
-    @Override
     public void run() {
         Scanner s = new Scanner(System.in);
 
