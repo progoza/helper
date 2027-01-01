@@ -23,14 +23,25 @@ public class RentcalcApp extends AbstractApp{
         super(silentDefaults, settings);
     }
 
-    private FixedCost readFixedCost(Scanner s, long fixedCostId) {
-        System.out.print("Podaj nazwę nowego/zmienionego kosztu stałego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
+    private FixedCost readNewFixedCost(Scanner s, long fixedCostId) {
+        System.out.print("Podaj nazwę nowego kosztu stałego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
         String fixedCostName = s.nextLine();
         if (fixedCostName.equals("")) {
             return null;
         }
         BigDecimal fixedCostValue = utils.readBigDecimal(s, "Podaj wysokość miesięczną kosztu stałego%s:\n> ", null);
 
+        return createFixedCost(fixedCostId, fixedCostName, fixedCostValue);
+    }
+
+    private FixedCost readChangedFixedCost(Scanner s, FixedCost oldFixedCost) {
+        System.out.print("Podaj nową nazwę dla kosztu stałego :\n> ");
+        String fixedCostName = utils.readString(s, "Podaj nową nazwę dla kosztu stałego%s:\n> ", oldFixedCost.getDescription()); 
+        BigDecimal fixedCostValue = utils.readBigDecimal(s, "Podaj nowąwysokość miesięczną kosztu stałego%s:\n> ", oldFixedCost.getAmount());
+        return createFixedCost(oldFixedCost.getId(), fixedCostName, fixedCostValue);
+    }
+
+    private FixedCost createFixedCost(long fixedCostId, String fixedCostName, BigDecimal fixedCostValue) {
         FixedCost fixedCost = new FixedCost();
         fixedCost.setChanged(true);
         fixedCost.setDescription(fixedCostName);
@@ -39,13 +50,13 @@ public class RentcalcApp extends AbstractApp{
         return fixedCost;
     }
 
-    private MeteredCost readMeteredCost(Scanner s, long meteredCostId, BigDecimal payPerUnitBeforeChange) {
-        System.out.print("Podaj nazwę kosztu zmeinnego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
+    private MeteredCost readNewMeteredCost(Scanner s, long meteredCostId) {
+        System.out.print("Podaj nazwę nowego kosztu zmeinnego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
         String meteredCostName = s.nextLine();
         if (meteredCostName.equals("")) {
             return null;
         }
-        BigDecimal meteredCostPayPerUnit = utils.readBigDecimal(s, "Podaj wysokość ceny jednostki kosztu mierzonego%s:\n> ", null);
+        BigDecimal meteredCostPayPerUnit = utils.readBigDecimal(s, "Podaj wysokość ceny jednostki nowego kosztu mierzonego%s:\n> ", null);
         BigDecimal meteredCostAnticipatedUsage = utils.readBigDecimal(s, "Podaj wysokość planowanego zuzycia miesięcznego%s:\n> ", null);
         System.out.print("Podaj nazwę jednostki:\n> ");
         String meteredCostUnitName = s.nextLine();
@@ -53,13 +64,33 @@ public class RentcalcApp extends AbstractApp{
         MeteredCost meteredCost = new MeteredCost();
         meteredCost.setPayPerUnit(meteredCostPayPerUnit);
         meteredCost.setAnticipatedUsage(meteredCostAnticipatedUsage);
+        meteredCost.setChanged(true);
+        meteredCost.setPayPerUnitBeforeChange(meteredCostPayPerUnit);
+        meteredCost.setId(meteredCostId);
+        meteredCost.setDescription(meteredCostName);
+        meteredCost.setUnitName(meteredCostUnitName);
+        return meteredCost;
+    }
+
+    private MeteredCost readChangedMeteredCost(Scanner s, MeteredCost oldMeteredCost) {
+        String meteredCostName = utils.readString(s, "Podaj nową nazwę dla kosztu zmiennego%s:\n> ", oldMeteredCost.getDescription());
+
+        BigDecimal meteredCostPayPerUnit = utils.readBigDecimal(s, "Podaj nową wysokość ceny jednostki kosztu mierzonego%s:\n> ", 
+                                                                    oldMeteredCost.getPayPerUnit());
+        BigDecimal meteredCostAnticipatedUsage = utils.readBigDecimal(s, "Podaj nową wysokość planowanego zuzycia miesięcznego%s:\n> ", 
+                                                                    oldMeteredCost.getAnticipatedUsage());
+        String meteredCostUnitName = utils.readString(s, "Podaj nową nazwę jednostki%s:\n> ", oldMeteredCost.getUnitName());
+
+        MeteredCost meteredCost = new MeteredCost();
+        meteredCost.setPayPerUnit(meteredCostPayPerUnit);
+        meteredCost.setAnticipatedUsage(meteredCostAnticipatedUsage);
         meteredCost.setChanged(true);        
-        if (payPerUnitBeforeChange != null && payPerUnitBeforeChange.compareTo(meteredCostPayPerUnit) != 0) {
-            meteredCost.setPayPerUnitBeforeChange(payPerUnitBeforeChange);
+        if (oldMeteredCost.getPayPerUnit() != null && oldMeteredCost.getPayPerUnit().compareTo(meteredCostPayPerUnit) != 0) {
+            meteredCost.setPayPerUnitBeforeChange(oldMeteredCost.getPayPerUnit());
         } else {
             meteredCost.setPayPerUnitBeforeChange(meteredCostPayPerUnit);
         }
-        meteredCost.setId(meteredCostId);
+        meteredCost.setId(oldMeteredCost.getId());
         meteredCost.setDescription(meteredCostName);
         meteredCost.setUnitName(meteredCostUnitName);
         return meteredCost;
@@ -149,7 +180,7 @@ public class RentcalcApp extends AbstractApp{
                 System.out.println("  " + oldFixedCost.getId() + " - " + oldFixedCost.getDescription() + " : " + oldFixedCost.getAmount());
                 String option = utils.readStringSilent(s, "  Czy chcesz je (Z)mienic, (U)sunąć czy (N)ie zmieniać%s?\n> ", "N");
                 if (option.equalsIgnoreCase("Z")) {
-                    FixedCost fixedCost = readFixedCost(s, oldFixedCost.getId());
+                    FixedCost fixedCost = readChangedFixedCost(s, oldFixedCost);
                     newStatement.getFixedCosts().add(fixedCost);
                 } else {
                     FixedCost fixedCost = new FixedCost();
@@ -170,7 +201,7 @@ public class RentcalcApp extends AbstractApp{
         }
 
         while (addNewFixedCosts || !hasReferenceStatement) {
-            FixedCost fixedCost = readFixedCost(s, fixedCostId++);
+            FixedCost fixedCost = readNewFixedCost(s, fixedCostId++);
             if (fixedCost == null) {
                 break;
             }
@@ -188,7 +219,7 @@ public class RentcalcApp extends AbstractApp{
                 System.out.println("  " + oldMeteredCost.getId() + " - " + oldMeteredCost.getDescription() + " : " + oldMeteredCost.getPayPerUnit() + "/" + oldMeteredCost.getUnitName());
                 String option = utils.readStringSilent(s, "  Czy chcesz je (Z)mienic, (U)sunąć czy (N)ie zmieniać%s?\n> ", "N");
                 if (option.equalsIgnoreCase("Z")) {
-                    MeteredCost meteredCost = readMeteredCost(s, oldMeteredCost.getId(), oldMeteredCost.getPayPerUnit());
+                    MeteredCost meteredCost = readChangedMeteredCost(s, oldMeteredCost);
                     newStatement.getMeteredCosts().add(meteredCost);
                 } else {
                     MeteredCost meteredCost = new MeteredCost();
@@ -210,7 +241,7 @@ public class RentcalcApp extends AbstractApp{
             }
         }        
         while (addNewMeteredCosts || !hasReferenceStatement) {
-            MeteredCost meteredCost = readMeteredCost(s, meteredCostId++, null);
+            MeteredCost meteredCost = readNewMeteredCost(s, meteredCostId++);
             if (meteredCost == null) {
                 break;
             }
