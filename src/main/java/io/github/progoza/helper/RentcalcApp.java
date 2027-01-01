@@ -6,21 +6,22 @@ import io.github.progoza.helper.model.Settings;
 import io.github.progoza.helper.rentcalc.Calculator;
 import io.github.progoza.helper.rentcalc.LoadSave;
 import io.github.progoza.helper.rentcalc.MarkdownExport;
+import io.github.progoza.helper.rentcalc.StatementPrompts;
+import io.github.progoza.helper.rentcalc.StatementService;
 import io.github.progoza.helper.rentcalc.model.Statement;
 import io.github.progoza.helper.ui.ConsoleRentcalcUserInterface;
-import io.github.progoza.helper.ui.RentcalcUserInterface;
 
 /** Coordinates statement entry, calculation, report generation, and persistence. */
 public class RentcalcApp {
 
-    private final RentcalcUserInterface userInterface;
+    private final StatementPrompts userInterface;
     private final Settings settings;
 
     public RentcalcApp(boolean silentDefaults, Settings settings) {
         this(new ConsoleRentcalcUserInterface(silentDefaults), settings);
     }
 
-    public RentcalcApp(RentcalcUserInterface userInterface, Settings settings) {
+    public RentcalcApp(StatementPrompts userInterface, Settings settings) {
         this.userInterface = userInterface;
         this.settings = settings;
     }
@@ -28,7 +29,7 @@ public class RentcalcApp {
     public static void main(String[] args) {
         boolean silentDefaults = List.of(args).stream()
                 .anyMatch(x -> x.equals("-silent") || x.equals("-S"));
-        RentcalcUserInterface userInterface = new ConsoleRentcalcUserInterface(silentDefaults);
+        StatementPrompts userInterface = new ConsoleRentcalcUserInterface(silentDefaults);
         userInterface.showStartup(silentDefaults);
         new RentcalcApp(userInterface, new Settings()).run();
     }
@@ -39,7 +40,7 @@ public class RentcalcApp {
         String oldStatementFileName = userInterface.selectReferenceStatement(files);
         boolean hasReferenceStatement = oldStatementFileName != null && !oldStatementFileName.isBlank();
 
-        Statement oldStatement = new Statement();
+        Statement oldStatement = null;
         String filePrefix;
         if (hasReferenceStatement) {
             oldStatement = loaderSaver.loadStatement(settings.getStatementDir(), oldStatementFileName);
@@ -49,7 +50,7 @@ public class RentcalcApp {
             loaderSaver.setFilePrefix(filePrefix);
         }
 
-        Statement newStatement = userInterface.collectStatement(oldStatement, hasReferenceStatement);
+        Statement newStatement = new StatementService(userInterface).createStatement(oldStatement);
         if (hasReferenceStatement) {
             Calculator calculator = new Calculator();
             calculator.setOldStatement(oldStatement);

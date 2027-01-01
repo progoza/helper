@@ -4,17 +4,20 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Scanner;
 
-import io.github.progoza.helper.rentcalc.model.Apartament;
-import io.github.progoza.helper.rentcalc.model.FixedCost;
-import io.github.progoza.helper.rentcalc.model.Meter;
-import io.github.progoza.helper.rentcalc.model.MeteredCost;
-import io.github.progoza.helper.rentcalc.model.Statement;
+import io.github.progoza.helper.rentcalc.StatementPrompts;
+import io.github.progoza.helper.rentcalc.StatementPrompts.EditAction;
+import io.github.progoza.helper.rentcalc.StatementPrompts.FixedCostSummary;
+import io.github.progoza.helper.rentcalc.StatementPrompts.FixedCostValues;
+import io.github.progoza.helper.rentcalc.StatementPrompts.MeterReadingInput;
+import io.github.progoza.helper.rentcalc.StatementPrompts.MeterSummary;
+import io.github.progoza.helper.rentcalc.StatementPrompts.MeterValues;
+import io.github.progoza.helper.rentcalc.StatementPrompts.MeteredCostSummary;
+import io.github.progoza.helper.rentcalc.StatementPrompts.MeteredCostValues;
 
-/** Terminal implementation of the rentcalc user interaction boundary. */
-public class ConsoleRentcalcUserInterface implements RentcalcUserInterface {
+/** Terminal adapter for rentcalc prompts and output. */
+public class ConsoleRentcalcUserInterface implements StatementPrompts {
 
     private final boolean silentDefaults;
     private final Scanner scanner = new Scanner(System.in);
@@ -33,378 +36,190 @@ public class ConsoleRentcalcUserInterface implements RentcalcUserInterface {
 
     @Override
     public String selectReferenceStatement(List<String> files) {
-        return readOldStatementFileName(scanner, files);
+        if (files.isEmpty()) {
+            System.out.println("Na razie nie odnaleziono zadnych rozliczeń, trzeba wprowadzić pierwsze rozliczenie.");
+            return null;
+        }
+        System.out.println("W bazie znajdują się następujące rozliczenia:");
+        for (int i = 0; i < files.size(); i++) {
+            System.out.println("  " + (i + 1) + " - " + files.get(i));
+        }
+        int selected = readInt("Wybierz poprzednie (referencyjne) rozliczenie, lub 0 jeśli chcesz zrobić nowe%s:\n> ", 1);
+        return selected > 0 ? files.get(selected - 1) : null;
     }
 
     @Override
     public String readFilePrefix() {
-        return readString(scanner, "Podaj prefix pliku dla nowego rozliczenia (np. nazwe ulicy, etc):\n> ", null);
-    }
-
-    private BigDecimal readBigDecimal(Scanner s, String prompt, BigDecimal def, boolean silentDefault) {
-        if (silentDefault && silentDefaults) {
-            return def;
-        }
-        System.out.print(String.format(prompt, def != null ? " (domyśln.: " + def + ")" : ""));
-        String strVal = s.nextLine().replace(",", ".");
-        if (strVal.isBlank()) {
-            return def;
-        }
-        return new BigDecimal(strVal);
-    }
-
-    private BigDecimal readBigDecimal(Scanner s, String prompt, BigDecimal def) {
-        return readBigDecimal(s, prompt, def, false);
-    }
-
-    private BigDecimal readBigDecimalSilent(Scanner s, String prompt, BigDecimal def) {
-        return readBigDecimal(s, prompt, def, true);
-    }
-
-    private long readLong(Scanner s, String prompt, Long def, boolean silentDefault) {
-        if (silentDefault && silentDefaults) {
-            return def;
-        }
-        System.out.print(String.format(prompt, def != null ? " (domyśln.: " + def + ")" : ""));
-        String strVal = s.nextLine();
-        if (strVal.isBlank()) {
-            return def == null ? 0L : def;
-        }
-        return Long.parseLong(strVal);
-    }
-
-    private long readLong(Scanner s, String prompt, Long def) {
-        return readLong(s, prompt, def, false);
-    }
-
-    private long readLongSilent(Scanner s, String prompt, Long def) {
-        return readLong(s, prompt, def, true);
-    }
-
-    private int readInt(Scanner s, String prompt, Integer def, boolean silentDefault) {
-        if (silentDefault && silentDefaults) {
-            return def == null ? 0 : def;
-        }
-        System.out.print(String.format(prompt, def != null ? " (domyśln.: " + def + ")" : ""));
-        String strVal = s.nextLine();
-        if (strVal.isBlank()) {
-            return def == null ? 0 : def;
-        }
-        return Integer.parseInt(strVal);
-    }
-
-    private int readInt(Scanner s, String prompt, Integer def) {
-        return readInt(s, prompt, def, false);
-    }
-
-    private int readIntSilent(Scanner s, String prompt, Integer def) {
-        return readInt(s, prompt, def, true);
-    }
-
-    private String readString(Scanner s, String prompt, String def, boolean silentDefault) {
-        if (silentDefault && silentDefaults) {
-            return def;
-        }
-        System.out.print(String.format(prompt, def != null ? " (domyśln.: " + def + ")" : ""));
-        String strVal = s.nextLine();
-        if (strVal.isBlank()) {
-            return def;
-        }
-        return strVal;
-    }
-
-    private String readString(Scanner s, String prompt, String def) {
-        return readString(s, prompt, def, false);
-    }
-
-    private String readStringSilent(Scanner s, String prompt, String def) {
-        return readString(s, prompt, def, true);
-    }
-
-    private FixedCost readNewFixedCost(Scanner s, long fixedCostId) {
-        System.out.print("Podaj nazwę nowego kosztu stałego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
-        String fixedCostName = s.nextLine();
-        if (fixedCostName.equals("")) {
-            return null;
-        }
-        BigDecimal fixedCostValue = readBigDecimal(s, "Podaj wysokość miesięczną kosztu stałego%s:\n> ", null);
-
-        return createFixedCost(fixedCostId, fixedCostName, fixedCostValue);
-    }
-
-    private FixedCost readChangedFixedCost(Scanner s, FixedCost oldFixedCost) {
-        System.out.print("Podaj nową nazwę dla kosztu stałego :\n> ");
-        String fixedCostName = readString(s, "Podaj nową nazwę dla kosztu stałego%s:\n> ", oldFixedCost.getDescription()); 
-        BigDecimal fixedCostValue = readBigDecimal(s, "Podaj nowąwysokość miesięczną kosztu stałego%s:\n> ", oldFixedCost.getAmount());
-        return createFixedCost(oldFixedCost.getId(), fixedCostName, fixedCostValue);
-    }
-
-    private FixedCost createFixedCost(long fixedCostId, String fixedCostName, BigDecimal fixedCostValue) {
-        FixedCost fixedCost = new FixedCost();
-        fixedCost.setChanged(true);
-        fixedCost.setDescription(fixedCostName);
-        fixedCost.setId(fixedCostId);
-        fixedCost.setAmount(fixedCostValue);
-        return fixedCost;
-    }
-
-    private MeteredCost readNewMeteredCost(Scanner s, long meteredCostId) {
-        System.out.print("Podaj nazwę nowego kosztu zmeinnego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
-        String meteredCostName = s.nextLine();
-        if (meteredCostName.equals("")) {
-            return null;
-        }
-        BigDecimal meteredCostPayPerUnit = readBigDecimal(s, "Podaj wysokość ceny jednostki nowego kosztu mierzonego%s:\n> ", null);
-        BigDecimal meteredCostAnticipatedUsage = readBigDecimal(s, "Podaj wysokość planowanego zuzycia miesięcznego%s:\n> ", null);
-        System.out.print("Podaj nazwę jednostki:\n> ");
-        String meteredCostUnitName = s.nextLine();
-
-        MeteredCost meteredCost = new MeteredCost();
-        meteredCost.setPayPerUnit(meteredCostPayPerUnit);
-        meteredCost.setAnticipatedUsage(meteredCostAnticipatedUsage);
-        meteredCost.setChanged(true);
-        meteredCost.setPayPerUnitBeforeChange(meteredCostPayPerUnit);
-        meteredCost.setId(meteredCostId);
-        meteredCost.setDescription(meteredCostName);
-        meteredCost.setUnitName(meteredCostUnitName);
-        return meteredCost;
-    }
-
-    private MeteredCost readChangedMeteredCost(Scanner s, MeteredCost oldMeteredCost) {
-        String meteredCostName = readString(s, "Podaj nową nazwę dla kosztu zmiennego%s:\n> ", oldMeteredCost.getDescription());
-
-        BigDecimal meteredCostPayPerUnit = readBigDecimal(s, "Podaj nową wysokość ceny jednostki kosztu mierzonego%s:\n> ", 
-                                                                    oldMeteredCost.getPayPerUnit());
-        BigDecimal meteredCostAnticipatedUsage = readBigDecimal(s, "Podaj nową wysokość planowanego zuzycia miesięcznego%s:\n> ", 
-                                                                    oldMeteredCost.getAnticipatedUsage());
-        String meteredCostUnitName = readString(s, "Podaj nową nazwę jednostki%s:\n> ", oldMeteredCost.getUnitName());
-
-        MeteredCost meteredCost = new MeteredCost();
-        meteredCost.setPayPerUnit(meteredCostPayPerUnit);
-        meteredCost.setAnticipatedUsage(meteredCostAnticipatedUsage);
-        meteredCost.setChanged(true);        
-        if (oldMeteredCost.getPayPerUnit() != null && oldMeteredCost.getPayPerUnit().compareTo(meteredCostPayPerUnit) != 0) {
-            meteredCost.setPayPerUnitBeforeChange(oldMeteredCost.getPayPerUnit());
-        } else {
-            meteredCost.setPayPerUnitBeforeChange(meteredCostPayPerUnit);
-        }
-        meteredCost.setId(oldMeteredCost.getId());
-        meteredCost.setDescription(meteredCostName);
-        meteredCost.setUnitName(meteredCostUnitName);
-        return meteredCost;
-    }
-
-    private String readOldStatementFileName(Scanner s, List<String> files) {
-        if (files.isEmpty()) {
-            System.out.println("Na razie nie odnaleziono zadnych rozliczeń, trzeba wprowadzić pierwsze rozliczenie.");
-            return null;
-        } else {
-            System.out.println("W bazie znajdują się następujące rozliczenia:");
-            for (int i=0; i<files.size(); i++) {
-                System.out.println("  " + (i+1) + " - " + files.get(i));
-            }
-            int oldStatementId = readInt(s, "Wybierz poprzednie (referencyjne) rozliczenie, lub 0 jeśli chcesz zrobić nowe%s:\n> ", 1);
-            if (oldStatementId>0) {
-                return files.get(oldStatementId - 1);
-            }
-            return null;
-        }
-    }
-
-    private Apartament readApartment(Scanner s, Apartament oldApartament) {
-        oldApartament = oldApartament == null ? new Apartament() : oldApartament;
-        String apartementAddress = readStringSilent(s, "Podaj adres mieszkania%s:\n> ", oldApartament.getAddress());
-        BigDecimal apartmentRent = readBigDecimalSilent(s, "Podaj wysokość czynszu%s:\n> ", oldApartament.getRentAmount());
-        Apartament apartament = new Apartament();
-        apartament.setAddress(apartementAddress);
-        apartament.setRentAmount(apartmentRent);
-        return apartament;
-    }
-
-    private LocalDate readCreationDate(Scanner s) {
-        System.out.print( "Podaj datę stworzenia rozliczenia w formacie YYYY-MM-DD (domyślnie - bieżąca data)):\n> ");
-        String dateOfCreationStr = s.nextLine();
-        LocalDate dateOfcreation = LocalDate.now();
-        if (!dateOfCreationStr.isBlank()) {
-            String[] dateOfCreatiponArray = dateOfCreationStr.split("-");
-            dateOfcreation = LocalDate.of(
-                Integer.parseInt(dateOfCreatiponArray[0]), 
-                Integer.parseInt(dateOfCreatiponArray[1]), 
-                Integer.parseInt(dateOfCreatiponArray[2]));
-        }
-        return dateOfcreation;
+        return readString("Podaj prefix pliku dla nowego rozliczenia (np. nazwe ulicy, etc):\n> ", null);
     }
 
     @Override
-    public Statement collectStatement(Statement oldStatement, boolean hasReferenceStatement) {
-        Scanner s = scanner;
-        Apartament apartament = readApartment(s, oldStatement.getApartament());
-        LocalDate dateOfCreation = readCreationDate(s);
+    public String readApartmentAddress(String defaultAddress) {
+        return readString("Podaj adres mieszkania%s:\n> ", defaultAddress, true);
+    }
 
-        Statement newStatement = new Statement();   
-        newStatement.setApartament(apartament);
-        newStatement.setCreationDate(dateOfCreation);
+    @Override
+    public BigDecimal readRentAmount(BigDecimal defaultAmount) {
+        return readBigDecimal("Podaj wysokość czynszu%s:\n> ", defaultAmount, true);
+    }
 
-        long fixedCostId = 1;
-        boolean addNewFixedCosts = false;
+    @Override
+    public LocalDate readCreationDate() {
+        System.out.print("Podaj datę stworzenia rozliczenia w formacie YYYY-MM-DD (domyślnie - bieżąca data)):\n> ");
+        String value = scanner.nextLine();
+        if (value.isBlank()) return LocalDate.now();
+        String[] parts = value.split("-");
+        return LocalDate.of(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+    }
 
-        if (hasReferenceStatement) {
-            System.out.println("Lista kosztów stałych z referencyjnego rozliczenia:");
-            for (FixedCost oldFixedCost : oldStatement.getFixedCosts()) {
-                if (oldFixedCost.isRemoved()) {
-                    continue;
-                }
-                System.out.println("  " + oldFixedCost.getId() + " - " + oldFixedCost.getDescription() + " : " + oldFixedCost.getAmount());
-                String option = readStringSilent(s, "  Czy chcesz je (Z)mienic, (U)sunąć czy (N)ie zmieniać%s?\n> ", "N");
-                if (option.equalsIgnoreCase("Z")) {
-                    FixedCost fixedCost = readChangedFixedCost(s, oldFixedCost);
-                    newStatement.getFixedCosts().add(fixedCost);
-                } else {
-                    FixedCost fixedCost = new FixedCost();
-                    fixedCost.setId(oldFixedCost.getId());
-                    fixedCost.setDescription(oldFixedCost.getDescription());
-                    fixedCost.setAmount(oldFixedCost.getAmount());
-                    if (option.equalsIgnoreCase("U")) {
-                        fixedCost.setRemoved(true);
-                    }
-                    newStatement.getFixedCosts().add(fixedCost);
-                }
-            }
-            fixedCostId = oldStatement.getFixedCosts().stream().mapToLong(x -> x.getId()).max().orElse(0L) + 1;
-            String option2 = readStringSilent(s, "  Czy chcesz chcesz dodać nowe koszty stałę (T)/(N)%s?\n> ", "N");
-            if (option2.equalsIgnoreCase("Y")) {
-                addNewFixedCosts = true;
+    @Override
+    public EditAction chooseFixedCostAction(FixedCostSummary cost) {
+        System.out.println("  " + cost.id() + " - " + cost.description() + " : " + cost.amount());
+        String option = readString("  Czy chcesz je (Z)mienic, (U)sunąć czy (N)ie zmieniać%s?\n> ", "N", true);
+        if (option.equalsIgnoreCase("Z")) return EditAction.UPDATE;
+        if (option.equalsIgnoreCase("U")) return EditAction.REMOVE;
+        return EditAction.KEEP;
+    }
+
+    @Override
+    public FixedCostValues readUpdatedFixedCost(FixedCostSummary previous) {
+        String description = readString("Podaj nową nazwę dla kosztu stałego%s:\n> ", previous.description());
+        BigDecimal amount = readBigDecimal("Podaj nową wysokość miesięczną kosztu stałego%s:\n> ", previous.amount());
+        return new FixedCostValues(description, amount);
+    }
+
+    @Override
+    public boolean askToAddFixedCosts() {
+        return readString("  Czy chcesz chcesz dodać nowe koszty stałę (T)/(N)%s?\n> ", "N", true)
+                .equalsIgnoreCase("Y");
+    }
+
+    @Override
+    public FixedCostValues readNewFixedCost() {
+        System.out.print("Podaj nazwę nowego kosztu stałego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
+        String description = scanner.nextLine();
+        if (description.equals("")) return null;
+        BigDecimal amount = readBigDecimal("Podaj wysokość miesięczną kosztu stałego%s:\n> ", null);
+        return new FixedCostValues(description, amount);
+    }
+
+    @Override
+    public EditAction chooseMeteredCostAction(MeteredCostSummary cost) {
+        System.out.println("  " + cost.id() + " - " + cost.description() + " : " + cost.payPerUnit() + "/" + cost.unitName());
+        String option = readString("  Czy chcesz je (Z)mienic, (U)sunąć czy (N)ie zmieniać%s?\n> ", "N", true);
+        if (option.equalsIgnoreCase("Z")) return EditAction.UPDATE;
+        if (option.equalsIgnoreCase("U")) return EditAction.REMOVE;
+        return EditAction.KEEP;
+    }
+
+    @Override
+    public MeteredCostValues readUpdatedMeteredCost(MeteredCostSummary previous) {
+        String description = readString("Podaj nową nazwę dla kosztu zmiennego%s:\n> ", previous.description());
+        BigDecimal payPerUnit = readBigDecimal("Podaj nową wysokość ceny jednostki kosztu mierzonego%s:\n> ", previous.payPerUnit());
+        BigDecimal anticipatedUsage = readBigDecimal("Podaj nową wysokość planowanego zuzycia miesięcznego%s:\n> ", previous.anticipatedUsage());
+        String unitName = readString("Podaj nową nazwę jednostki%s:\n> ", previous.unitName());
+        return new MeteredCostValues(description, unitName, payPerUnit, anticipatedUsage);
+    }
+
+    @Override
+    public boolean askToAddMeteredCosts() {
+        return readString("  Czy chcesz chcesz dodać nowe koszty licznikowe (T)/(N)%s?\n> ", "N", true)
+                .equalsIgnoreCase("Y");
+    }
+
+    @Override
+    public MeteredCostValues readNewMeteredCost() {
+        System.out.print("Podaj nazwę nowego kosztu zmeinnego (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
+        String description = scanner.nextLine();
+        if (description.equals("")) return null;
+        BigDecimal payPerUnit = readBigDecimal("Podaj wysokość ceny jednostki nowego kosztu mierzonego%s:\n> ", null);
+        BigDecimal anticipatedUsage = readBigDecimal("Podaj wysokość planowanego zuzycia miesięcznego%s:\n> ", null);
+        System.out.print("Podaj nazwę jednostki:\n> ");
+        String unitName = scanner.nextLine();
+        return new MeteredCostValues(description, unitName, payPerUnit, anticipatedUsage);
+    }
+
+    @Override
+    public MeterReadingInput readExistingMeter(MeterSummary meter) {
+        BigDecimal reading = readBigDecimal("  " + meter.id() + " - " + meter.name()
+                + "(poprzedni odczyt: " + meter.reading() + ")\n> ", meter.usage());
+        boolean removed = readString("Oznaczyć ten licznik jako usunięty? (T)/(N)%s?\n> ", "N", true)
+                .equalsIgnoreCase("Y");
+        return new MeterReadingInput(reading, removed);
+    }
+
+    @Override
+    public boolean askToAddMeters() {
+        return readString("  Czy chcesz chcesz dodać nowe liczniki (T)/(N)%s?\n> ", "N", true)
+                .equalsIgnoreCase("Y");
+    }
+
+    @Override
+    public MeterValues readNewMeter(List<MeteredCostSummary> availableCosts) {
+        System.out.print("Podaj nazwę licznika (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
+        String name = scanner.nextLine();
+        if (name.equals("")) return null;
+        BigDecimal reading = readBigDecimal("Podaj odczyt licznika%s:\n> ", null);
+        System.out.println("Zdefiniuj jakie zmienne koszty mierzy licznik (podaj ID oddzielone przecinkiem):");
+        for (MeteredCostSummary cost : availableCosts) {
+            System.out.println("  " + cost.id() + " - " + cost.description());
+        }
+        System.out.print("> ");
+        String ids = scanner.nextLine();
+        List<Long> meteredCostIds = new ArrayList<>();
+        if (!ids.isBlank()) {
+            for (String id : ids.split(",")) {
+                meteredCostIds.add(Long.parseLong(id.trim()));
             }
         }
+        return new MeterValues(name, reading, meteredCostIds);
+    }
 
-        while (addNewFixedCosts || !hasReferenceStatement) {
-            FixedCost fixedCost = readNewFixedCost(s, fixedCostId++);
-            if (fixedCost == null) {
-                break;
-            }
-            newStatement.getFixedCosts().add(fixedCost);
-        }
+    @Override
+    public BigDecimal readDueAmount() {
+        return readBigDecimal("Podaj kwote zaległej płatności (lub pozostaw puste, jeśli nie ma zaległości):\n> ", BigDecimal.ZERO, true);
+    }
 
-        long meteredCostId = 1;
-        boolean addNewMeteredCosts = false;
-        if (hasReferenceStatement) {
-            System.out.println("Lista kosztów licznikowych z referencyjnego rozliczenia:");
-            for (MeteredCost oldMeteredCost : oldStatement.getMeteredCosts()) {
-                if (oldMeteredCost.isRemoved()) {
-                    continue;
-                }
-                System.out.println("  " + oldMeteredCost.getId() + " - " + oldMeteredCost.getDescription() + " : " + oldMeteredCost.getPayPerUnit() + "/" + oldMeteredCost.getUnitName());
-                String option = readStringSilent(s, "  Czy chcesz je (Z)mienic, (U)sunąć czy (N)ie zmieniać%s?\n> ", "N");
-                if (option.equalsIgnoreCase("Z")) {
-                    MeteredCost meteredCost = readChangedMeteredCost(s, oldMeteredCost);
-                    newStatement.getMeteredCosts().add(meteredCost);
-                } else {
-                    MeteredCost meteredCost = new MeteredCost();
-                    meteredCost.setId(oldMeteredCost.getId());
-                    meteredCost.setDescription(oldMeteredCost.getDescription());
-                    meteredCost.setPayPerUnit(oldMeteredCost.getPayPerUnit());
-                    meteredCost.setAnticipatedUsage(oldMeteredCost.getAnticipatedUsage());
-                    meteredCost.setUnitName(oldMeteredCost.getUnitName());
-                    if (option.equalsIgnoreCase("U")) {
-                        meteredCost.setRemoved(true);                                                
-                    } 
-                    newStatement.getMeteredCosts().add(meteredCost);
-                }
-            }
-            meteredCostId = oldStatement.getMeteredCosts().stream().mapToLong(x -> x.getId()).max().orElse(0L) + 1;
-            String option2 = readStringSilent(s, "  Czy chcesz chcesz dodać nowe koszty licznikowe (T)/(N)%s?\n> ", "N");
-            if (option2.equalsIgnoreCase("Y")) {
-                addNewMeteredCosts = true;
-            }
-        }        
-        while (addNewMeteredCosts || !hasReferenceStatement) {
-            MeteredCost meteredCost = readNewMeteredCost(s, meteredCostId++);
-            if (meteredCost == null) {
-                break;
-            }
-            newStatement.getMeteredCosts().add(meteredCost);
-        }
+    @Override
+    public int readFuturePaymentCount() {
+        return readInt("Podaj na ile miesięcy do przodu zrobić rozliczenie%s:\n> ", 3, true);
+    }
 
-        long meterId = 1;
-        boolean addNewMeters = false;
-        if (hasReferenceStatement) {
-            System.out.println("Podaj odczyty liczników zdefiniowanych w poprzednim rozliczeniu.");
-            for (Meter oldMeter : oldStatement.getMeters()) {
-                if (oldMeter.isRemoved()) {
-                    continue;
-                }
-                BigDecimal newReading = readBigDecimal(s, 
-                                           "  " + oldMeter.getId() + " - " + oldMeter.getName() + "(poprzedni odczyt: " + oldMeter.getReading() + ")\n> ",
-                                           oldMeter.getUsage());
-                Meter meter = new Meter();
-                String option = readStringSilent(s, "Oznaczyć ten licznik jako usunięty? (T)/(N)%s?\n> ", "N");
-                if (option.equalsIgnoreCase("Y")) {
-                    meter.setRemoved(true);
-                }
-                meter.setId(oldMeter.getId());
-                meter.setMeteredCosts(new ArrayList<>());
-                for (long l : oldMeter.getMeteredCosts()) { 
-                    meter.getMeteredCosts().add(l);
-                }
-                meter.setName(oldMeter.getName());
-                meter.setReading(newReading);
-                newStatement.getMeters().add(meter);
-            }
-            meterId = oldStatement.getMeters().stream().mapToLong(x -> x.getId()).max().orElse(0L) + 1;
-            String option2 = readStringSilent(s, "  Czy chcesz chcesz dodać nowe liczniki (T)/(N)%s?\n> ", "N");
-            if (option2.equalsIgnoreCase("Y")) {
-                addNewMeters = true;
-            }
-        }
-        while (addNewMeters || !hasReferenceStatement) {
-            System.out.print("Podaj nazwę licznika (lub pozostaw puste jeśli juz nie chcesz więcej dodawać):\n> ");
-            String meterName = s.nextLine();
-            if (meterName.equals("")) {
-                break;
-            }
+    @Override
+    public String readComment() {
+        return readString("Podaj wolny komentarz do rozliczenia (pusty aby pominąć):\n> ", null, true);
+    }
 
-            BigDecimal meteredReading = readBigDecimal(s, "Podaj odczyt licznika%s:\n> ", null);
-            System.out.println("Zdefiniuj jakie zmienne koszty mierzy licznik (podaj ID oddzielone przecnikiem):");
-            for (MeteredCost mc : newStatement.getMeteredCosts()) {
-                System.out.println("  " + mc.getId() + " - " + mc.getDescription());
-            }
-            System.out.print("> ");
-            String meterPaymentsIdsStr = s.nextLine();
-            String[] meterPaymentsIdArr = meterPaymentsIdsStr.split(",");
-            Meter meter = new Meter();
-            meter.setName(meterName);
-            meter.setReading(meteredReading);
-            meter.setId(meterId++);
-            meter.setMeteredCosts(new ArrayList<>());
-            for (String paymentIdStr : meterPaymentsIdArr) {
-                long paymentId = Long.parseLong(paymentIdStr.trim());
-                Optional<MeteredCost> mc = newStatement.getMeteredCosts().stream().filter(x -> x.getId() == paymentId).findFirst();
-                if (mc.isPresent()) {
-                    meter.getMeteredCosts().add(paymentId);
-                }
-            }
-            newStatement.getMeters().add(meter);
-        }
+    private BigDecimal readBigDecimal(String prompt, BigDecimal defaultValue) {
+        return readBigDecimal(prompt, defaultValue, false);
+    }
 
-        BigDecimal dueAmount = readBigDecimalSilent(s, "Podaj kwote zaległej płatności (lub pozostaw puste, jeśli nie ma zaległości):\n> ", 
-                                            BigDecimal.ZERO);
-        newStatement.setDueAmount(dueAmount);
-  
-        if (hasReferenceStatement) {
-            int numberOfFuturePayments = readIntSilent(s, "Podaj na ile miesięcy do produ zrobić rozliczenie%s:\n> ", 3);
-            newStatement.setNumberOfFuturePayments(numberOfFuturePayments);
-            
-            while (true) {
-                String freeComment = readStringSilent(s, "Podaj wolny komentarz do rozliczenia (pusty aby pominąć):\n> ", null);                    
-                if (freeComment != null && !freeComment.isBlank()) {
-                    newStatement.getFreeComments().add(freeComment);
-                } else {
-                    break;
-                }
-            }
-        }
+    private BigDecimal readBigDecimal(String prompt, BigDecimal defaultValue, boolean silentDefault) {
+        if (silentDefault && silentDefaults) return defaultValue;
+        System.out.print(String.format(prompt, defaultValue != null ? " (domyśln.: " + defaultValue + ")" : ""));
+        String value = scanner.nextLine().replace(",", ".");
+        return value.isBlank() ? defaultValue : new BigDecimal(value);
+    }
 
-        s.close();
-        return newStatement;
+    private int readInt(String prompt, Integer defaultValue) {
+        return readInt(prompt, defaultValue, false);
+    }
+
+    private int readInt(String prompt, Integer defaultValue, boolean silentDefault) {
+        if (silentDefault && silentDefaults) return defaultValue == null ? 0 : defaultValue;
+        System.out.print(String.format(prompt, defaultValue != null ? " (domyśln.: " + defaultValue + ")" : ""));
+        String value = scanner.nextLine();
+        return value.isBlank() ? (defaultValue == null ? 0 : defaultValue) : Integer.parseInt(value);
+    }
+
+    private String readString(String prompt, String defaultValue) {
+        return readString(prompt, defaultValue, false);
+    }
+
+    private String readString(String prompt, String defaultValue, boolean silentDefault) {
+        if (silentDefault && silentDefaults) return defaultValue;
+        System.out.print(String.format(prompt, defaultValue != null ? " (domyśln.: " + defaultValue + ")" : ""));
+        String value = scanner.nextLine();
+        return value.isBlank() ? defaultValue : value;
     }
 }
