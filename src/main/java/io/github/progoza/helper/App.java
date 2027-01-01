@@ -6,8 +6,6 @@ import io.github.progoza.helper.model.Settings;
 
 public class App {
 
-    private static Settings settings;
-
     public static void main( String[] args )
     {
         System.out.println( "HelperApp v1.1" );
@@ -15,13 +13,12 @@ public class App {
         if (silentDefaults) {
             System.out.println("Uzywam trybu silent - będę pobierał tylko konieczne dane - pozostałe pozostaną domyślne.");
         }
-        settings = new Settings();
+        Settings settings = new Settings();
 
-        AbstractApp app = null;
         if (args.length > 0) {
             switch (args[0]) {
                 case "rentcalc":
-                    app = new RentcalcApp(silentDefaults, settings);
+                    new RentcalcApp(silentDefaults, settings).run();
                     break;
                 default:
                     System.out.println( "Wybierz aplikację do uruchomienia jako pierwszy argument: rentcalc");
@@ -29,6 +26,5 @@ public class App {
                     break;
             }
         }
-        app.run();
     }
 }

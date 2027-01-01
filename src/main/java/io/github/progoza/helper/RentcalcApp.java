@@ -17,10 +17,14 @@ import io.github.progoza.helper.rentcalc.model.Meter;
 import io.github.progoza.helper.rentcalc.model.MeteredCost;
 import io.github.progoza.helper.rentcalc.model.Statement;
 
-public class RentcalcApp extends AbstractApp{
+public class RentcalcApp {
+
+    private final Utilities utils;
+    private final Settings settings;
 
     public RentcalcApp(boolean silentDefaults, Settings settings) {
-        super(silentDefaults, settings);
+        this.utils = new Utilities(silentDefaults);
+        this.settings = settings;
     }
 
     private FixedCost readNewFixedCost(Scanner s, long fixedCostId) {
