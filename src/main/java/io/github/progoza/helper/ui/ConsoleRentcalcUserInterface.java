@@ -7,14 +7,6 @@ import java.util.List;
 import java.util.Scanner;
 
 import io.github.progoza.helper.rentcalc.StatementPrompts;
-import io.github.progoza.helper.rentcalc.StatementPrompts.EditAction;
-import io.github.progoza.helper.rentcalc.StatementPrompts.FixedCostSummary;
-import io.github.progoza.helper.rentcalc.StatementPrompts.FixedCostValues;
-import io.github.progoza.helper.rentcalc.StatementPrompts.MeterReadingInput;
-import io.github.progoza.helper.rentcalc.StatementPrompts.MeterSummary;
-import io.github.progoza.helper.rentcalc.StatementPrompts.MeterValues;
-import io.github.progoza.helper.rentcalc.StatementPrompts.MeteredCostSummary;
-import io.github.progoza.helper.rentcalc.StatementPrompts.MeteredCostValues;
 
 /** Terminal adapter for rentcalc prompts and output. */
 public class ConsoleRentcalcUserInterface implements StatementPrompts {

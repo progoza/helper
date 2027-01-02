@@ -12,10 +12,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import io.github.progoza.helper.rentcalc.StatementPrompts.EditAction;
-import io.github.progoza.helper.rentcalc.StatementPrompts.FixedCostSummary;
 import io.github.progoza.helper.rentcalc.StatementPrompts.FixedCostValues;
 import io.github.progoza.helper.rentcalc.StatementPrompts.MeterReadingInput;
-import io.github.progoza.helper.rentcalc.StatementPrompts.MeterSummary;
 import io.github.progoza.helper.rentcalc.StatementPrompts.MeterValues;
 import io.github.progoza.helper.rentcalc.StatementPrompts.MeteredCostSummary;
 import io.github.progoza.helper.rentcalc.StatementPrompts.MeteredCostValues;

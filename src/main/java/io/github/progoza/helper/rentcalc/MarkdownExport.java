@@ -24,9 +24,9 @@ public class MarkdownExport {
         "  - \\newcolumntype{S}{>{\\raggedleft\\arraybackslash}m{2.5cm}}\n" +   
         "  - \\newcolumntype{M}{>{\\raggedleft\\arraybackslash}m{5.5cm}}\n" +                          
         "fontsize: 12pt\n" + //
-        "mainfont: /home/pawel/workdir/statements/pdf/DejaVuSerif.ttf\n" + //
-        "sansfont: /home/pawel/workdir/statements/pdf/DejaVuSans.ttf\n" + //
-        "monofont: /home/pawel/workdir/statements/pdf/DejaVuSansMono.ttf \n" + //
+        "mainfont: /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf\n" + //
+        "sansfont: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\n" + //
+        "monofont: /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf \n" + //
         "geometry: [top=2cm, bottom=2.5cm, left=1.8cm, right=1.8cm]\n" + //
         "---\n"+
         "# Rozliczenie kosztów opłat eksploatacyjnych dla mieszkania {address} \n" + 
