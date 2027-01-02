@@ -1,4 +1,4 @@
-#/bin/bash
+#!/usr/bin/env bash
 IS_MOUNTED=`mount | grep /Volumes/home | wc -l`
 
 if [ $IS_MOUNTED -eq "0" ]; then
